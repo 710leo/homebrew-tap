@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ $# -ne 1 || ! $1 =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+  echo "Usage: bin/bump X.Y.Z" >&2
+  exit 2
+fi
+
+cd "$(dirname "$0")/.."
+cask=Casks/tokendot.rb
+version=$1
+dmg="TokenDot-$version-universal.dmg"
+url="https://github.com/710leo/tokendot/releases/download/v$version/SHA256SUMS"
+
+sha256=$(
+  curl -fsSL --proto '=https' --retry 3 --max-time 60 "$url" |
+    awk -v file="$dmg" 'NF == 2 && $2 == file { print $1 }'
+)
+if [[ ! $sha256 =~ ^[0-9a-f]{64}$ ]]; then
+  echo "Expected exactly one SHA-256 for $dmg in $url" >&2
+  exit 1
+fi
+
+tmp=$(mktemp "$cask.XXXXXX")
+trap 'rm -f "$tmp"' EXIT
+if ! awk -v version="$version" -v sha="$sha256" '
+  /^  version "[^"]+"$/ { sub(/"[^"]+"/, "\"" version "\""); versions++ }
+  /^  sha256 "[^"]+"$/  { sub(/"[^"]+"/, "\"" sha "\""); sums++ }
+  { print }
+  END { if (versions != 1 || sums != 1) exit 1 }
+' "$cask" > "$tmp"; then
+  echo "Expected one version and one sha256 stanza in $cask" >&2
+  exit 1
+fi
+
+if ! cmp -s "$cask" "$tmp"; then
+  chmod 644 "$tmp"
+  mv "$tmp" "$cask"
+fi
+HOMEBREW_NO_AUTO_UPDATE=1 brew style "$cask"
