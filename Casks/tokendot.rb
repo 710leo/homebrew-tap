@@ -1,6 +1,6 @@
 cask "tokendot" do
-  version "0.1.0"
-  sha256 "ccb976fce2d6697d2d359cfea4096b9e9810029305d4e6689b733a8e0c59bebd"
+  version "0.1.1"
+  sha256 "f22768ad3568061a762e18fb12d3ed197edd03fcd5e27a8f5d5f3559d131085d"
 
   url "https://github.com/710leo/tokendot/releases/download/v#{version}/TokenDot-#{version}-universal.dmg"
   name "TokenDot"
